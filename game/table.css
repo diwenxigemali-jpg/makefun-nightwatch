@@ -7,6 +7,10 @@
   --aqua:#a8eadc; --warn:#ffab8f; --glow:#ffd77869; --soft:#fad08518;
   --glass:#07172399; --black:#020917; --white:#fff6d7; --rust:#964228;
   --book:Georgia,'Times New Roman',serif; --ui:'Segoe UI',Arial,sans-serif;
+  --display:'Times New Roman',serif;
+  --metal:linear-gradient(117deg,#b78241,#f9d995 21%,#fff0be 37%,#e6bc73 68%,#f6da9b 87%,#be8b46);
+  --pane:linear-gradient(145deg,#294559bd,#0d2539d4 53%,#081626ee);
+  --lip:inset 0 1px #fff3ce3b,inset 0 -2px #03071470,0 2px 2px #04091288,0 7px 14px #04091240;
   --ease:cubic-bezier(.17,.85,.28,1);
   /* A small seamless tile, rasterized once. No animated filter on the table. */
   --tooth:url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.31 .57' numOctaves='3' stitchTiles='stitch' seed='17'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23808080' filter='url(%23f)' d='M0 0H180V180H0Z'/%3E%3C/svg%3E")
@@ -14,8 +18,8 @@
 *{box-sizing:border-box}
 html,body{margin:0;overflow-x:clip;height:100%;background:var(--night);color:var(--warm);font:17px var(--ui)}
 body{display:grid;place-items:center;user-select:none}
-#coast{position:absolute;width:1440px;height:900px;top:50%;left:50%;transform:translate(-50%,-50%) scale(var(--scale));pointer-events:none}
-body:has(main[hidden]) #coast{display:none}
+#coast,#coast+.atmosphere{position:absolute;width:1440px;height:900px;top:50%;left:50%;transform:translate(-50%,-50%) scale(var(--scale));pointer-events:none}
+body:has(main[hidden]) :is(#coast,#coast+.atmosphere){display:none}
 main{position:absolute;width:1440px;height:900px;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--scale,1));isolation:isolate}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;transition:transform .26s var(--ease),color .2s,background-color .2s,box-shadow .25s}
 button:focus-visible{outline:3px solid var(--aqua);outline-offset:5px}
@@ -25,11 +29,12 @@ svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.65;strok
 header,nav,h1,.stats,.quest,#track,#rack,#hand,footer,.tune,.drops,#undo,.buttons{display:flex;align-items:center;justify-content:center}
 header{margin:0 56px;height:110px;justify-content:space-between;border-bottom:1px solid var(--edge)}
 h1,h2,h3{font:normal 46px var(--book);margin:0;min-width:0;text-wrap:balance;overflow-wrap:break-word}
-h1{gap:16px;letter-spacing:-1.6px}
+h1{gap:15px;letter-spacing:-.025em;font:46px var(--display)}
 h1 svg{width:56px;height:56px;stroke-width:1;stroke:var(--gold);fill:var(--deep)}
 .gilt{fill:var(--gold)}
 .quest{flex-direction:column;gap:12px;font:22px var(--book)}
-strong{font:normal 30px var(--book);color:var(--gold);font-variant-numeric:tabular-nums}
+strong{font:normal 30px var(--display);color:var(--gold)}
+strong,.level,.level b,.squall b,.card b,#ledger strong,#fuel,#difficulty button{font-variant-numeric:lining-nums tabular-nums}
 #track{gap:8px;height:10px}
 #track i{width:9px;height:9px;border:1px solid var(--line);transform:rotate(45deg)}
 #track i:nth-child(5n+1):not(:first-child){margin-left:8px}
@@ -39,26 +44,35 @@ strong{font:normal 30px var(--book);color:var(--gold);font-variant-numeric:tabul
 .stats strong{font-variant-numeric:tabular-nums;display:block;font-size:37px;line-height:1.1}
 .stats>div{width:100px}
 nav{gap:12px}
-nav button,#undo,.tune button,.buttons button{min-height:44px;min-width:44px;display:grid;place-items:center;background:var(--glass);border:1px solid var(--edge);border-radius:6px}
+nav button,#undo,.tune button,.buttons button{min-height:44px;min-width:44px;display:grid;place-items:center;background:var(--pane);border:1px solid var(--edge);border-radius:10px;box-shadow:var(--lip)}
 #guide{padding:0 20px}
 nav button:hover,#undo:enabled:hover,.tune button:enabled:hover,.buttons button:hover{color:var(--gold);background:var(--soft);border-color:var(--gold)}
 #beacons{margin-top:28px;display:flex;justify-content:center;gap:64px}
-.tower{position:relative;width:250px;height:321px;border-radius:126px 126px 14px 14px;background:var(--deep);border:2px solid var(--line);box-shadow:0 10px 22px var(--shade),0 0 0 3px var(--deep),0 0 0 4px var(--brass);isolation:isolate}
+.tower{position:relative;width:250px;height:321px;border-radius:126px 126px 14px 14px;background:var(--deep);border:2px solid var(--line);box-shadow:10px 10px 19px var(--shade),0 0 0 3px var(--deep),0 0 0 4px var(--brass);isolation:isolate}
 .tower:before{content:'';position:absolute;inset:5px;border:1px solid var(--edge);border-radius:inherit;pointer-events:none}
+/* Candle spill on the near edge, fading before the artwork and values. */
+#beacons .tower:first-child:before{
+  border-left-color:#ffd486;
+  box-shadow:-7px -2px 10px -5px #ffb238c7,inset 13px 0 20px -12px #ffac4070;
+  background:radial-gradient(ellipse 55px 152px at 0 42%,#ffb14840,transparent)
+}
+#stock canvas{outline:1px solid #d5a05680}
+#hand .card:first-child:after{opacity:.43}
 .tower canvas{position:absolute;top:7px;left:7px;width:232px;height:195px;border-radius:118px 118px 0 0;z-index:-1}
 .name{position:absolute;top:185px;left:0;width:100%;font:25px var(--book);color:var(--warm)}
 .name:before,.name:after{content:'✦';color:var(--line);font:14px var(--book);margin:0 12px;vertical-align:middle}
 .reading{position:absolute;top:216px;left:0;width:100%;display:flex;align-items:center;justify-content:center;gap:10px}
-.level{font:30px var(--book);color:#d1e3e5}
-.level b{font:normal 44px var(--book);color:var(--gold)}
+.level{font:29px var(--display);color:#d1e3e5;font-variant-numeric:tabular-nums}
+.level b{font:normal 43px var(--display);color:var(--gold);font-variant-numeric:tabular-nums}
 .pips{display:flex;gap:4px;position:absolute;bottom:24px;left:24px;right:24px}
-.pips i{flex:1;height:12px;background:#395365;border:1px solid #91acb6;border-radius:2px}
+.pips i{flex:1;height:10px;background:linear-gradient(#182e40,#385168);border:1px solid #91acb67a;border-radius:3px;box-shadow:0 1px #ffefca38,inset 0 2px 2px #0712207a}
 .pips .on{border-color:#ffe3a7}
 .pips .future{border-color:#c8fff6}
-.pips .future{background:var(--aqua)}
+.pips .future{background:linear-gradient(#d1fff7,#7acfc0)}
+.pips .on,#track .on,.drops .on,.tally .on{background:var(--metal);box-shadow:inset 1px 1px #fffbe99e,0 0 9px #ffcd7559}
 .tower:hover,.ready .tower:focus-visible{transform:translateY(-5px);border-color:var(--gold)}
-.ready .tower{box-shadow:0 10px 22px var(--shade),0 0 0 3px var(--deep),0 0 0 4px var(--gold)}
-.tower.hit{box-shadow:0 0 35px var(--glow),0 0 0 4px var(--gold)}
+.ready .tower{box-shadow:10px 10px 19px var(--shade),0 0 0 3px var(--deep),0 0 0 4px var(--gold)}
+.tower.hit{border-color:#ffdf94;box-shadow:0 0 0 2px #78502b,0 0 0 4px #ffdc90,0 0 28px var(--glow),13px 13px 22px #160a0ace,inset 0 -25px 33px #dc973519}
 .tower.over{border-color:var(--warn)}
 .tower.over b,.over .forecast,.drained .forecast{color:var(--warn)}
 .forecast{padding:3px 7px;color:var(--aqua);white-space:nowrap;font:700 19px var(--ui);border-left:1px solid var(--edge)}
@@ -72,17 +86,24 @@ nav button:hover,#undo:enabled:hover,.tune button:enabled:hover,.buttons button:
 #rack{gap:52px;height:242px}
 #hand{gap:16px;min-width:868px}
 .card{
-  --cut:0 1px #fff0bf,1px 2px #967445,1px 3px #dbb97c,1px 4px #674b33;
+  --cut:0 1px #ffefb2,0 2px #91612c,1px 3px #f6dca1,1px 4px #b59058,1px 5px #edd094,1px 6px #6e4725,1px 7px #24170e;
   position:relative;width:160px;height:226px;color:var(--ink);
-  box-shadow:var(--cut),2px 6px 4px #0a0405d4,8px 13px 15px #070408ae;
-  border-radius:10px;background:var(--warm);transform:translateY(var(--offset)) rotate(var(--tilt));
+  box-shadow:var(--cut),4px 8px 4px #0a0405df,14px 16px 16px #070408ba;
+  border-radius:12px;background:var(--warm);transform:translateY(var(--offset)) rotate(var(--tilt));
   transition:transform .28s var(--ease),box-shadow .2s;touch-action:manipulation
 }
+.card:before{
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(116deg,transparent 39%,#fffbd14a 47%,#fff 50%,#fff4c82b 54%,transparent 62%) 105% 0/260% 100%;
+  padding:7px;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+  transition:background-position .68s var(--ease)
+}
+.card:is(:hover,:focus-visible,[aria-pressed=true]):before{background-position:-5% 0}
 .card:after{
   content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:var(--tooth),radial-gradient(ellipse at 22% 25%,#fff7d92b,transparent 57%,#854e1c18);
-  background-size:124px 154px,100% 100%;opacity:.32;
-  box-shadow:inset 2px 2px 1px #fffdf1,inset -2px -2px 1px #603818,inset 0 0 10px #99602985
+  background:linear-gradient(126deg,#fff7db42,transparent 26%,#fffceb55 40%,transparent 52%,#81583124),var(--tooth);
+  background-size:100% 100%,112px 156px;opacity:.22;
+  box-shadow:inset 1px 2px 1px #fffdf1,inset -2px -2px 1px #603818,inset 0 0 12px #99602985
 }
 .card b,.card em,.card span{text-shadow:0 1px #fff9dc,0 -1px #48291544;z-index:1}
 .card:nth-child(1){--offset:9px;--tilt:-4deg}
@@ -91,22 +112,22 @@ nav button:hover,#undo:enabled:hover,.tune button:enabled:hover,.buttons button:
 .card:nth-child(4){--offset:0px;--tilt:2deg}
 .card:nth-child(5){--offset:9px;--tilt:4deg}
 .card canvas,#stock canvas{display:block;width:100%;height:100%;border-radius:inherit}
-.card:hover{transform:translateY(-14px);box-shadow:var(--cut),4px 8px 7px #0c050679,11px 21px 22px #060407d9}
-.card[aria-pressed=true]{transform:translateY(-18px);box-shadow:var(--cut),0 0 0 3px var(--gold),0 0 24px var(--glow),10px 19px 20px #060408db}
+.card:hover{transform:translateY(-14px);box-shadow:var(--cut),4px 8px 7px #0c050679,19px 21px 22px #060407d9}
+.card[aria-pressed=true]{transform:translateY(-18px);box-shadow:var(--cut),0 0 0 3px var(--gold),0 0 24px var(--glow),18px 19px 20px #060408db}
 .card b,.card em,.card span{position:absolute;display:block}
-.card b{top:8px;left:15px;font:bold 48px/1 var(--book)}
+.card b{top:10px;left:17px;font:bold 46px/1 var(--display);font-variant-numeric:tabular-nums}
 .card .changed{color:var(--rust)}
-.card em{top:148px;width:100%;font:bold 27px/1.08 var(--book)}
-.card span{top:186px;width:100%;font:600 17px var(--ui);white-space:nowrap}
+.card em{top:150px;width:100%;font:bold 26px/1.08 var(--display);letter-spacing:.02em}
+.card span{top:185px;width:100%;font:600 16px var(--ui);white-space:nowrap}
 #stock,#oil{width:155px;text-align:center;color:var(--muted);font-size:16px}
-#stock canvas{width:112px;height:158px;margin:0 auto 20px;border-radius:7px;box-shadow:0 2px var(--line),0 5px var(--ink),0 6px var(--line),0 9px var(--ink),0 10px var(--line),0 16px 22px var(--shade)}
+#stock canvas{width:112px;height:158px;margin:0 auto 20px;border-radius:7px;box-shadow:0 2px var(--line),0 5px var(--ink),0 6px var(--line),0 9px var(--ink),0 10px var(--line),13px 16px 20px var(--shade)}
 #oil h2{font-size:23px;margin:12px 0 16px;color:var(--warm)}
 .drops{gap:12px}
 .drops i{display:block;width:15px;height:15px;border-radius:3px 50% 50%;transform:rotate(45deg);border:1px solid var(--line)}
 .drops .on{background:var(--gold);box-shadow:0 0 14px var(--glow)}
 .tune{gap:8px;margin-bottom:12px}
 .tune button{font-size:21px;width:57px;color:var(--warm)}
-.tune button[aria-pressed=true]{color:var(--night);background:var(--gold)}
+.tune button[aria-pressed=true]{color:var(--night);background:var(--metal)}
 .tune button:disabled,#undo:disabled{opacity:.52}
 footer{margin:12px 112px 0;justify-content:space-between;font-size:16px;color:var(--muted)}
 #undo{display:flex;gap:8px;padding:0 16px}
@@ -126,7 +147,12 @@ dialog b{color:var(--warm)}
 .tower:nth-child(3) .lamp{left:40%;top:24%}
 [hidden]{display:none!important}
 body{overflow:hidden}
-header{height:88px}
+header{height:88px;position:relative}
+header:before,.squall:before,dialog:before{
+  content:'';position:absolute;inset:0;pointer-events:none;background:var(--tooth);opacity:.06;border-radius:inherit
+}
+/* The table already darkens the wood behind these panes. Keep live blur off moving layers. */
+header:before{inset:0 -56px;z-index:-1;opacity:.84;background:linear-gradient(105deg,#19384c9c,#0913216b 45%,#142e428c)}
 #opponent,#storm,.squall{display:flex;align-items:center;justify-content:center}
 #opponent{height:111px;gap:24px}
 .enemy,#counter{width:230px}
@@ -135,16 +161,17 @@ small,#eyebrow{display:block;font:600 13px var(--ui);text-transform:uppercase;le
 .enemy small{margin-bottom:3px}
 #counter{font:18px/1.4 var(--ui);white-space:pre-line;text-wrap:balance;color:var(--warm)}
 #storm{gap:16px;position:relative}
-.squall{width:254px;height:77px;position:relative;gap:8px;border:1px solid #809fac;border-radius:9px;background:linear-gradient(135deg,#25475b,#0b2335);box-shadow:inset 0 0 0 4px #0b2030,inset 0 0 0 5px #88acbd77,0 6px 12px var(--shade);font:21px var(--book);color:#deeff6}
+.squall{width:254px;height:77px;position:relative;gap:9px;border:1px solid #95b8ca70;border-radius:13px;background:var(--pane);box-shadow:var(--lip);font:21px var(--book);color:#deeff6}
 .squall div{width:148px;white-space:nowrap}
 .squall .pair{font-size:19px}
 .squall small{color:inherit;font-size:13px;letter-spacing:.12em;margin-bottom:3px}
-.squall svg{width:36px;height:36px;stroke-width:2.5}
-.squall b{font:normal 30px var(--book)}
-.squall:first-child,.squall[aria-hidden]{z-index:3;background:linear-gradient(126deg,#813e34,#371e24);border-color:var(--warn);color:#ffdec3;box-shadow:inset 0 0 0 4px #3c2326,inset 0 0 0 5px #ffb99994,0 6px 14px var(--shade)}
+.squall svg{width:32px;height:32px;stroke-width:2}
+.squall b{font:normal 29px var(--display);font-variant-numeric:tabular-nums}
+.squall:first-child,.squall[aria-hidden]{z-index:3;background:linear-gradient(125deg,#873e31db,#3a2027db);border-color:#ffb78ba6;color:#ffdfc5}
 .threat:after{content:'';position:absolute;width:18px;height:18px;background:var(--warn);top:-9px;left:calc(50% - 9px);transform:rotate(45deg);border:2px solid #492420;box-shadow:0 0 20px #ff8e5a}
 #beacons{margin-top:9px}
-.tower{height:309px}
+.tower{height:309px;background:linear-gradient(#081925 60%,#112737 85%,#091925)}
+.threat:after{background:linear-gradient(135deg,#fff0ba,#f79c72 48%,#8f3524);box-shadow:inset 1px 1px #fffbe89e,0 2px 8px #150b0c,0 0 15px #ff8e5a94}
 .pips{bottom:18px}
 .prompt{height:83px;margin-top:12px;gap:3px}
 #notice{font-size:30px}
@@ -162,7 +189,7 @@ footer{margin-top:-4px}
 main:before,#scene:before{
   content:'';pointer-events:none;position:absolute;inset:0;z-index:-1;
   background:radial-gradient(ellipse at 48% 43%,transparent 55%,#030a1599),var(--tooth);
-  opacity:.095
+  opacity:.065
 }
 main:after{
   content:'';pointer-events:none;position:absolute;z-index:-1;
@@ -176,25 +203,26 @@ main:after{
 #emblem svg{width:82px;height:82px;stroke-width:.75;stroke:var(--gold);fill:var(--deep)}
 #eyebrow{font-size:17px;letter-spacing:.31em;margin:18px 0 12px;display:flex;align-items:center;gap:22px}
 #eyebrow:before,#eyebrow:after{content:'';width:53px;height:1px;background:var(--line)}
-#sceneTitle{font:normal 126px/1.12 var(--book);letter-spacing:-6px;text-shadow:0 4px 22px var(--shade);color:var(--white)}
+#sceneTitle{font:normal 126px/1.12 var(--display);letter-spacing:-.026em;text-shadow:0 4px 22px var(--shade);color:var(--white)}
 #verse{font:italic 27px var(--book);color:var(--warm);margin:12px 0 0}
 #scene:not(.win,.loss) #emblem svg{width:66px;height:66px}
-#scene:not(.win,.loss) #sceneTitle{font-size:141px;line-height:1.05;letter-spacing:-7px;text-shadow:0 4px 18px #020914}
-#scene:not(.win,.loss) #eyebrow{margin:11px 0 7px}
-#scene:not(.win,.loss) #verse{font-size:30px;margin-top:14px;color:#ffedcd}
+#scene:not(.win,.loss) #sceneTitle{font-size:144px;line-height:1.05;letter-spacing:-.022em;text-shadow:0 2px 1px #926534,0 6px 20px #010a15}
+#scene:not(.win,.loss) #eyebrow{margin:14px 0 6px;font-size:15px;letter-spacing:.34em}
+#scene:not(.win,.loss) #verse{font:italic 31px var(--display);margin-top:10px;color:#ffedcd}
 #souvenirs{display:flex;justify-content:center;align-items:center;height:280px;margin:28px 0 23px;pointer-events:none}
 #souvenirs .card{margin:0 -4px;transform:translateY(12px) rotate(-13deg) scale(1.09);box-shadow:var(--cut),2px 6px 5px #050711e0,8px 16px 20px #010915de}
 #souvenirs .card:nth-child(2){z-index:1;transform:translateY(-10px) scale(1.1);box-shadow:var(--cut),1px 4px 4px #241507bb,5px 8px 10px #1f110a9e,8px 16px 21px #0209149e}
 #souvenirs .card:last-child{transform:translateY(12px) rotate(13deg) scale(1.09)}
-#difficulty{display:flex;gap:34px}
-#difficulty button{font:20px var(--book);color:#c3d3d9;padding:10px 0}
+#difficulty{display:flex;gap:6px;width:464px;padding:4px;border-radius:14px;background:#051521b8;border:1px solid #d6b88242;box-shadow:inset 0 2px 6px #0208117a,0 1px #ffe1a422;backdrop-filter:blur(8px)}
+#difficulty button{flex:1 0 auto;font:500 18px var(--ui);color:#c3d3d9;padding:10px 12px;border-radius:10px;font-variant-numeric:tabular-nums}
+#difficulty button[aria-pressed=true]{background:linear-gradient(120deg,#eabb6826,#f1d0950e);box-shadow:inset 0 0 0 1px #fada9666,inset 0 2px #fff0bd1a}
 #difficulty button:before{content:'';display:inline-block;width:10px;height:10px;border:1px solid var(--gold);transform:rotate(45deg);margin-right:12px}
 #difficulty button[aria-pressed=true]:before{background:var(--gold);box-shadow:0 0 10px var(--glow)}
 #difficulty button[aria-pressed=true],#difficulty button:hover{color:var(--gold)}
-#difficulty:not([hidden])~.buttons{margin-top:10px}
+#difficulty:not([hidden])~.buttons{margin-top:16px}
 .story .buttons{gap:20px}
-.story .buttons button{width:222px;height:67px;border-color:var(--gold);font:25px var(--book);background-color:var(--deep)}
-.story .buttons .main{background:linear-gradient(#f9dfa0,#e6b469);box-shadow:inset 0 0 0 4px #fad589,inset 0 0 0 5px #8f6334,0 6px 18px var(--shade)}
+.story .buttons button{width:222px;height:65px;border-color:#e7cb9094;border-radius:13px;font:24px var(--book);letter-spacing:.01em;backdrop-filter:blur(8px)}
+.story .buttons .main{background:var(--metal);border-color:#f9db96;box-shadow:inset 0 2px 1px #fff8d7ad,inset 0 -3px 5px #9d5f195c,0 3px #805325,0 10px 20px var(--shade);text-shadow:0 1px #ffefbc}
 .story .buttons button:hover{filter:brightness(1.12);transform:translateY(-3px);color:var(--gold)}
 .story .buttons .main:hover{color:var(--ink)}
 #ledger{margin:46px 0 30px;font-size:19px;color:var(--muted)}
@@ -209,7 +237,8 @@ main:after{
 .loss .frame{border-color:#b3d8ed54;outline-color:#b3d8ed29}
 .loss #sceneTitle,.loss #ledger strong{color:#d0e5f2}
 .loss .tally i{border-color:#98bacf}
-.loss .story .buttons .main{background:linear-gradient(#daeaf4,#98bacf);box-shadow:inset 0 0 0 4px #bad6e8,inset 0 0 0 5px #516e82}
+.loss .story .buttons .main{background:linear-gradient(120deg,#92b5ca,#e6f2f9,#9bbdd0);border-color:#ceedff;box-shadow:var(--lip);text-shadow:none}
+.loss .tally .on{background:var(--gold)}
 .win .story{inset:0;width:100%;height:100%;justify-content:start;color:#462016}
 .win .frame{border-color:#fff2bb9c}
 .win #emblem{display:none}
@@ -229,4 +258,59 @@ main:after{
 @keyframes reveal{from{opacity:0;transform:translateY(20px);text-shadow:0 0 70px var(--gold)}}
 #flare{position:absolute;top:245px;left:1120px}
 #flare i{position:absolute;width:17px;height:29px;clip-path:polygon(50% 0,62% 40%,100% 50%,62% 60%,50% 100%,38% 60%,0 50%,38% 40%);background:#fff5b8;opacity:0}
+.atmosphere{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#headland+.atmosphere{z-index:-2}
+.atmosphere canvas{position:absolute}
+/* The lantern is the pivot. Only reflected light travels along the water. */
+.beacon{transform-origin:688px 260px;animation:sweep 12s ease-in-out -3s infinite}
+@keyframes sweep{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(5deg)}}
+.twinkle{animation:shine 3.6s ease-in-out infinite}
+.group1{animation-duration:4.7s;animation-delay:-2s}
+@keyframes shine{0%,100%{opacity:.08}50%{opacity:1}}
+.mist{animation:drift 39s ease-in-out -9s infinite}
+.stormclouds{animation:drift 18s ease-in-out -5s infinite}
+@keyframes drift{0%,100%{transform:translate(-32px,4px)}50%{transform:translate(32px,-5px) scaleY(1.04)}}
+.moonpath,.glints,.sunpath{animation:ripple 4.6s ease-in-out -1s infinite}
+.glints{animation-duration:3.2s}
+@keyframes ripple{0%,100%{transform:translate(-5px,-1px);opacity:.46}50%{transform:translate(5px,2px);opacity:1}}
+/* Both tongues bend around the same wick, with a slight lag at the core. */
+.flame,.core{transform-origin:50% 90%;animation:flicker 2.65s ease-in-out infinite}
+.core{animation-delay:-.12s;animation-duration:2.93s}
+@keyframes flicker{
+  0%,100%{transform:skewX(-2deg) scale(1,1)}
+  18%{transform:skewX(4deg) scale(.94,1.06)}
+  33%{transform:skewX(1deg) scale(1.03,.94)}
+  52%{transform:skewX(-4deg) scale(.98,1.04)}
+  68%{transform:skewX(-1deg) scale(1.04,.97)}
+  84%{transform:skewX(3deg) scale(.98,1.02)}
+}
+.firelight{transform-origin:118px 103px;animation:warmth 2.65s ease-in-out infinite}
+@keyframes warmth{0%,100%{opacity:.46}18%,52%,84%{opacity:.86;transform:scale(1.05)}33%,68%{opacity:.12;transform:scale(.91)}}
+/* Equal vertical displacement at x=720 keeps all three bearings together. */
+.ray,.bearing{animation:aim 10s ease-in-out -2.5s infinite}
+.ray180{transform-origin:12px 0;--angle:1.485deg}
+.ray1115{transform-origin:589px 0;--angle:-2.03deg}
+.ray1280{transform-origin:830px 0;--angle:-1.432deg}
+@keyframes aim{0%,100%{transform:skewY(calc(-1 * var(--angle)))}50%{transform:skewY(var(--angle))}}
+.bearing{animation-name:meet}
+@keyframes meet{0%,100%{transform:translateY(-14px)}50%{transform:translateY(14px)}}
+.sunlight{animation:dawn 6.8s ease-in-out infinite}
+@keyframes dawn{0%,100%{opacity:.68}50%{opacity:1}}
+.swell{transform-origin:50% 0;animation:tide 5.4s ease-in-out infinite}
+@keyframes tide{0%,100%{transform:scaleY(.988)}50%{transform:scaleY(1.016)}}
+.ship{transform-origin:104px 188px;animation:rock 5.4s ease-in-out infinite}
+.ship867{animation-delay:-1.6s}
+.ship554{animation-delay:-.8s}
+@keyframes rock{0%,100%{transform:translateY(-2px) rotate(-1.1deg)}50%{transform:translateY(2px) rotate(1.1deg)}}
+.rain{animation:rainfall 1.52s linear infinite}
+@keyframes rainfall{to{transform:translate(-216px,400px)}}
+.breaker,.backwash{transform-origin:45% 75%;animation:surge 5.2s ease-in-out infinite}
+.backwash{animation-direction:reverse;animation-delay:-1.6s}
+@keyframes surge{
+  0%,100%{transform:translate(-12px,8px) scaleY(.98)}
+  42%{transform:translate(3px,-8px) scaleY(1.035)}
+  65%{transform:translate(16px,4px) scaleY(1)}
+}
+.spray{transform-origin:50% 80%;animation:impact 5.2s ease-in-out infinite}
+@keyframes impact{0%,38%,100%{transform:scale(.94,.81);opacity:.75}61%{transform:translateX(6px) scale(1.05,1.07);opacity:1}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
