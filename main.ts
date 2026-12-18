@@ -1,49 +1,63 @@
-// The playable archive and the four photographs travel together. Use the kit's
-// serializer on the delivered files so its paths and digests describe those bytes.
-import { cpSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts'
+import { cpSync, lstatSync, mkdirSync, realpathSync, writeFileSync } from "node:fs"
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
+import { fileURLToPath } from "node:url"
+import { buildDossier } from "./vendor/makefun-game.ts"
 
-const source = fileURLToPath(new URL('.', import.meta.url))
-const destination = resolve(process.env.MAKEFUN_OUTPUT_DIR || '/output')
-const limits: DossierCaps = {
+const sourceRoot = dirname(fileURLToPath(import.meta.url))
+const assets = ["game", "screenshots"] as const
+const kibibyte = 1024
+const competitionLimits = {
+  game_max_bytes: 48 * kibibyte * kibibyte,
   game_max_files: 993,
-  game_path_max_bytes: 1000,
-  game_max_bytes: 48 * 1024 ** 2,
-  screenshots: { max: 4, max_bytes: 256 * 1024 },
-  text_max_bytes: 160 * 1024
+  screenshots: {
+    max_bytes: 256 * kibibyte,
+    max: 4,
+  },
+  text_max_bytes: 160 * kibibyte,
 }
 
-function inspectPhotographs(): void {
-  const folder = join(source, 'screenshots')
-  const names = readdirSync(folder).sort()
-  if (names.length !== 4) throw Error('Expected the title, watch, victory and defeat photographs in screenshots/.')
-  for (const name of names) {
-    const file = statSync(join(folder, name))
-    if (!file.isFile() || !name.endsWith('.jpg') || file.size > 262144)
-      throw Error(`Check screenshots/${name} (${file.size} bytes). Supply a JPEG up to 256 KiB.`)
-  }
+function contains(parent: string, child: string): boolean {
+  const offset = relative(parent, child)
+  if (isAbsolute(offset)) return false
+  return offset !== ".." && !offset.startsWith(".." + sep)
 }
 
-function deliverNightwatch(): void {
-  inspectPhotographs()
-  mkdirSync(destination, { recursive: true })
-  for (const tree of ['game', 'screenshots']) {
-    const from = join(source, tree)
-    const to = join(destination, tree)
-    if (resolve(from) === resolve(to)) throw Error('Choose an output directory separate from the entry.')
-    cpSync(from, to, { recursive: true })
+function prepareDestination(requested: string): string {
+  const location = resolve(requested)
+  for (const folder of assets) {
+    if (contains(join(sourceRoot, folder), location)) {
+      throw new Error("Cannot export into the source " + folder + " tree")
+    }
   }
-  const dossier = buildDossier(destination, limits)
-  writeFileSync(join(destination, 'dossier.json'), dossier)
-  console.log(`Nightwatch packaged in ${destination} · dossier ${Buffer.byteLength(dossier)} bytes`)
+  mkdirSync(location, { recursive: true })
+  const destination = realpathSync(location)
+  if (destination === realpathSync(sourceRoot)) {
+    throw new Error("Nightwatch needs a separate output directory")
+  }
+  return destination
+}
+
+function exportNightwatch(destination: string) {
+  for (const folder of assets) {
+    const from = join(sourceRoot, folder)
+    const to = join(destination, folder)
+    if (!lstatSync(from).isDirectory()) {
+      throw new Error("Missing asset directory " + folder)
+    }
+    cpSync(from, to, { recursive: true, force: true })
+  }
+
+  // Describe the exact files the scorer will receive, including their ordering.
+  const canonical = buildDossier(destination, competitionLimits)
+  writeFileSync(join(destination, "dossier.json"), canonical)
+  console.log("Nightwatch exported", canonical.byteLength, "dossier bytes")
 }
 
 try {
-  deliverNightwatch()
+  const output = prepareDestination(process.env.MAKEFUN_OUTPUT_DIR || "out")
+  exportNightwatch(output)
 } catch (problem) {
-  const step = problem instanceof DossierError ? 'kit rejected the files' : 'could not assemble the archive'
-  console.error(`Nightwatch — ${step} at ${destination}\n${problem instanceof Error ? problem.message : problem}`)
+  const detail = problem instanceof Error ? problem.message : String(problem)
+  console.error("Nightwatch export failed — " + detail)
   process.exitCode = 1
 }
