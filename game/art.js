@@ -1087,3 +1087,285 @@ function headland(el,ending){
 }
 return {coast,plate,card,headland}
 })()
+// The engraving routines below produce a static plate and transparent cutouts.
+// Bind them after this script has initialized and before the deferred game starts.
+queueMicrotask(function installNightwatchRenderer() {
+  "use strict"
+
+  const painters = {
+    landscape: Plates.headland,
+    table: Plates.coast,
+    face: Plates.card,
+    tower: Plates.plate
+  }
+
+  // A bitmap can have a different resolution from its position on the 1440×900
+  // stage. All pivots and offsets below are expressed in stage coordinates.
+  const viewport = { width: 1440, height: 900 }
+  const layersBySurface = new WeakMap()
+  const currentScenes = new Map()
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)")
+
+  function placeCutout(canvas, part, motion, pivot) {
+    canvas.dataset.part = part
+    if (motion) canvas.dataset.motion = motion
+    else delete canvas.dataset.motion
+    if (pivot) canvas.style.setProperty("--anchor", pivot)
+    else canvas.style.removeProperty("--anchor")
+  }
+
+  function sizeOf(canvas) {
+    const { left, top, width, height } = canvas.style
+    return {
+      x: parseFloat(left) || 0,
+      y: parseFloat(top) || 0,
+      w: parseFloat(width) || canvas.width,
+      h: parseFloat(height) || canvas.height
+    }
+  }
+
+  function localPoint(layer, x, y) {
+    const bounds = sizeOf(layer)
+    return [x - bounds.x + "px", y - bounds.y + "px"].join(" ")
+  }
+
+  function prepareNight(layer, role) {
+    switch (role) {
+      case "twinkle": {
+        const distant = layer.classList.contains("group1")
+        placeCutout(layer, distant ? "far-stars" : "near-stars", "starlight")
+        break
+      }
+      case "mist":
+        placeCutout(layer, "sea-fog", "wind")
+        break
+      case "moonpath":
+        placeCutout(layer, "moon-reflection", "reflection")
+        break
+      case "headlands":
+        placeCutout(layer, "distant-shore")
+        break
+      case "beacon":
+        placeCutout(layer, "lantern-beam", "scan", localPoint(layer, 1120, 244))
+        break
+      case "pines":
+        placeCutout(layer, "tree-line")
+        break
+    }
+  }
+
+  function prepareDesk(layer, role) {
+    switch (role) {
+      case "glints": {
+        const west = sizeOf(layer).x < viewport.width / 2
+        placeCutout(layer, west ? "port-glint" : "starboard-glint", "reflection")
+        break
+      }
+      case "firelight":
+        placeCutout(layer, "candle-halo", "radiance", localPoint(layer, 94, 305))
+        break
+      case "flame":
+        placeCutout(layer, "outer-flame", "combustion", "50% 90%")
+        break
+      case "core":
+        placeCutout(layer, "inner-flame", "combustion", "50% 90%")
+        break
+      case "wick":
+        placeCutout(layer, "candle-wick")
+        break
+    }
+  }
+
+  function prepareSignal(layer) {
+    const bounds = sizeOf(layer)
+    const fromPort = bounds.x < viewport.width / 4
+    const origin = fromPort ? 12 : Math.round(bounds.w) - 12
+    // The reflected beams pivot at their own lighthouse, all meeting at sea.
+    const name = fromPort ? "west" : bounds.w > 700 ? "east" : "middle"
+    placeCutout(layer, name + "-signal", "converge", origin + "px 0px")
+  }
+
+  function prepareVessel(layer) {
+    const mast = sizeOf(layer).x + 104
+    const centre = viewport.width / 2
+    const ship = mast < centre ? "port" : mast > centre + 100 ? "starboard" : "lead"
+    placeCutout(layer, ship + "-vessel", "pitch", "104px 188px")
+  }
+
+  function prepareDawn(layer, role) {
+    switch (role) {
+      case "sunlight":
+        placeCutout(layer, "morning-light", "sunrise")
+        break
+      case "swell":
+        placeCutout(layer, "open-sea", "heave", "50% 0%")
+        break
+      case "sunpath":
+        placeCutout(layer, "sun-reflection", "reflection")
+        break
+      case "coastline":
+        placeCutout(layer, "harbour")
+        break
+      case "ray":
+        prepareSignal(layer)
+        break
+      case "landmarks":
+        placeCutout(layer, "beacon-towers")
+        break
+      case "bearing":
+        placeCutout(layer, "rendezvous", "crossing")
+        break
+      case "ship":
+        prepareVessel(layer)
+        break
+      case "afterglow":
+        placeCutout(layer, "horizon-glow")
+        break
+    }
+  }
+
+  function prepareTempest(layer, role) {
+    switch (role) {
+      case "stormclouds":
+        placeCutout(layer, "squall-line", "wind")
+        break
+      case "cliff":
+        placeCutout(layer, "precipice")
+        break
+      case "breaker":
+        placeCutout(layer, "incoming-wave", "breaker", "45% 75%")
+        break
+      case "spray":
+        placeCutout(layer, "sea-spray", "foam", "50% 80%")
+        break
+      case "backwash":
+        placeCutout(layer, "outgoing-wave", "breaker", "45% 75%")
+        break
+      case "rocks":
+        placeCutout(layer, "foreground-rocks")
+        break
+      case "rain":
+        placeCutout(layer, "rain-curtain", "downpour")
+        break
+      case "rainshade":
+        placeCutout(layer, "rain-shadow")
+        break
+    }
+  }
+
+  const preparations = {
+    title: prepareNight,
+    watch: prepareDesk,
+    win: prepareDawn,
+    loss: prepareTempest
+  }
+
+  // Keep one live stack per surface. Repainting the headland replaces the
+  // complete set, including any animations owned by the previous ending.
+  function compose(surface, sceneName) {
+    const stack = surface.nextElementSibling
+    if (!stack || !stack.classList.contains("atmosphere")) return
+    const assign = preparations[sceneName]
+    if (!assign) return
+    const layers = Array.from(stack.children)
+    for (const cutout of layers) {
+      if (!(cutout instanceof HTMLCanvasElement)) continue
+      assign(cutout, cutout.classList.item(0))
+    }
+    const previous = layersBySurface.get(surface)
+    if (previous && previous !== stack) currentScenes.delete(previous)
+    layersBySurface.set(surface, stack)
+    currentScenes.set(stack, surface)
+    stack.dataset.landscape = sceneName
+    stack.style.setProperty("--stage-width", viewport.width + "px")
+    stack.style.setProperty("--stage-height", viewport.height + "px")
+    updatePlayback(stack, surface)
+  }
+
+  function updatePlayback(stack, surface) {
+    const deskHidden = surface.id === "coast" && document.querySelector("main").hidden
+    const covered = deskHidden || !!surface.closest("[hidden]")
+    const paused = document.hidden || covered
+    stack.dataset.playback = reducedMotion.matches ? "still" : paused ? "paused" : "running"
+  }
+
+  function refreshScenes() {
+    for (const [stack, surface] of currentScenes) {
+      if (!stack.isConnected || !surface.isConnected) {
+        currentScenes.delete(stack)
+        continue
+      }
+      updatePlayback(stack, surface)
+    }
+  }
+
+  function paintShore(surface, ending) {
+    const value = painters.landscape(surface, ending)
+    const sceneName = ending === "win" || ending === "loss" ? ending : "title"
+    compose(surface, sceneName)
+    return value
+  }
+
+  function paintDesk(surface) {
+    const value = painters.table(surface)
+    compose(surface, "watch")
+    return value
+  }
+
+  // The five suits recur in the title fan and in the player's hand. Rasterize
+  // each distinct engraving once, without retaining a DOM node from a hand.
+  function reusableArt(draw, variants) {
+    const atlas = new Map()
+    function release() {
+      for (const image of atlas.values()) {
+        image.width = 0
+        image.height = 0
+      }
+      atlas.clear()
+    }
+
+    function paint(canvas, variant) {
+      if (!Number.isInteger(variant) || variant < 0 || variant >= variants) {
+        return draw(canvas, variant)
+      }
+      const rendered = atlas.get(variant)
+      if (rendered) {
+        canvas.width = rendered.width
+        canvas.height = rendered.height
+        const pen = canvas.getContext("2d")
+        pen.drawImage(rendered, 0, 0)
+        return
+      }
+      draw(canvas, variant)
+      const copy = document.createElement("canvas")
+      copy.width = canvas.width
+      copy.height = canvas.height
+      copy.getContext("2d").drawImage(canvas, 0, 0)
+      atlas.set(variant, copy)
+    }
+    return { paint, release }
+  }
+
+  const suits = reusableArt(painters.face, 5)
+  const towers = reusableArt(painters.tower, 3)
+  Plates.headland = paintShore
+  Plates.coast = paintDesk
+  Plates.card = suits.paint
+  Plates.plate = towers.paint
+
+  function releaseBitmaps() {
+    suits.release()
+    towers.release()
+  }
+
+  const visibility = new MutationObserver(refreshScenes)
+  const observeVisibility = { attributes: true, attributeFilter: ["hidden"] }
+  for (const node of document.querySelectorAll("#scene, #coast, main")) {
+    visibility.observe(node, observeVisibility)
+  }
+  reducedMotion.addEventListener("change", refreshScenes)
+  document.addEventListener("visibilitychange", refreshScenes)
+  window.addEventListener("pageshow", refreshScenes)
+  window.addEventListener("pagehide", releaseBitmaps)
+})
+

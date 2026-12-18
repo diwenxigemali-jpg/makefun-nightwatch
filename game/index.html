@@ -1,69 +1,96 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; connect-src 'none'; style-src 'self' 'unsafe-inline' file:; object-src 'none'; base-uri 'none'">
-<title>Nightwatch | The keeper and the storm</title>
-<meta name="description" content="Play a tide card, hit the exact target and chain the light of fifteen beacons before dawn.">
-<link rel="stylesheet" href="table.css">
-</head>
-<body>
-<canvas id="coast" aria-hidden="true"></canvas>
-<main hidden>
-<header>
-  <h1><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="20"/><circle cx="30" cy="30" r="23"/><path d="M30 0L34 23 48 12 37 26 60 30 37 34 48 48 34 37 30 60 26 37 12 48 23 34 0 30 23 26 12 12 26 23Z"/><path class="gilt" d="M30 0V30L34 23ZM60 30H30L37 34ZM30 60V30L26 37ZM0 30H30L23 26Z"/></svg>Nightwatch</h1>
-  <div class="quest"><div><strong id="lit">0</strong> / 15 beacons</div><div id="track"></div></div>
-  <div class="stats"><div><strong id="plays">22</strong> Plays left</div><div><strong id="score">0</strong> Score</div></div>
-  <nav>
-    <button id="guide">How to play</button>
-    <button id="sound" aria-label="Turn sound on" title="Turn sound on"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="soundIcon" d="M16 10L21 15M21 10L16 15"/></svg></button>
-    <button id="restart" aria-label="Restart" title="Restart"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5V11H10M4 11A8 8 0 1 1 6 18"/></svg></button>
-  </nav>
-</header>
-<section id="opponent" aria-label="Storm hand">
-  <div class="enemy"><small>Opponent</small>The Storm</div>
-  <div id="storm"></div>
-  <div id="counter"></div>
-</section>
-<section id="beacons" aria-label="Choose a beacon"></section>
-<div class="prompt">
-  <div id="notice" role="status"></div>
-  <div id="hint">Hit the exact number to light a beacon. Each light sends +1 to the others.</div>
-</div>
-<section id="rack" aria-label="Your hand">
-  <aside id="stock"><canvas></canvas><div id="remaining"></div></aside>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nightwatch | The keeper and the storm</title>
+    <link href="./table.css" rel="stylesheet">
+    <script defer src="./engine.js"></script>
+    <script defer src="./art.js"></script>
+    <script defer src="./game.js"></script>
+  </head>
+  <body>
+    <canvas aria-hidden="true" id="coast"></canvas>
+    <main hidden>
+      <header>
+        <h1><svg viewBox="0 0 60 60" aria-hidden="true"><circle r="20" cx="30" cy="30"/><circle r="23" cx="30" cy="30"/><path
+          d="M30 0 34 23 48 12 37 26 60 30 37 34 48 48 34 37
+             30 60 26 37 12 48 23 34 0 30 23 26 12 12 26 23Z"/><path
+          class="gilt" d="M30 0V30L34 23Z M60 30H30L37 34Z
+             M30 60V30L26 37Z M0 30H30L23 26Z"/></svg>Nightwatch</h1>
+        <div class="quest">
+          <div><strong id="lit">0</strong> / 15 beacons</div>
+          <div aria-hidden="true" id="track"></div>
+        </div>
+        <div class="stats">
+          <div><strong id="plays">22</strong> Plays left</div>
+          <div><strong id="score">0</strong> Score</div>
+        </div>
+        <nav aria-label="Watch controls">
+          <button type="button" id="guide">How to play</button>
+          <button type="button" id="sound" aria-label="Turn sound on" title="Turn sound on"><svg
+            aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path
+            id="soundIcon" d="M16 10L21 15M21 10L16 15"/></svg></button>
+          <button type="button" id="restart" aria-label="Restart" title="Restart"><svg
+            aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5V11H10M4 11A8 8 0 1 1 6 18"/></svg></button>
+        </nav>
+      </header>
+
+      <section aria-label="Storm hand" id="opponent">
+        <div class="enemy"><small>Opponent</small>The Storm</div>
+        <div id="storm"></div>
+        <div id="counter"></div>
+      </section>
+
+      <section aria-label="Choose a beacon" id="beacons"></section>
+      <div class="prompt">
+        <div role="status" id="notice"></div>
+        <div id="hint"></div>
+      </div>
+
+      <section aria-label="Your hand" id="rack">
+  <aside id="stock"><canvas aria-hidden="true"></canvas><div id="remaining"></div></aside>
   <div id="hand"></div>
-  <aside id="oil">
-    <div class="drops"></div><h2>Lamp oil <span id="fuel"></span></h2>
-    <div class="tune"><button id="minus" aria-label="Spend one oil to subtract one">−1</button><button id="plus" aria-label="Spend one oil to add one">+1</button></div>
+  <aside id="oil"><div class="drops" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h2>Lamp oil <span id="fuel"></span></h2>
+    <div class="tune"><button type="button" aria-label="Spend one oil to subtract one"
+      id="minus">−1</button><button type="button" aria-label="Spend one oil to add one" id="plus">+1</button></div>
     <div id="oilHelp">Adjust a card</div>
   </aside>
 </section>
-<footer><span id="tip"></span><button id="undo" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5L4 11 10 17M4 11H14Q21 11 21 19"/></svg>Undo</button></footer>
-</main>
-<section id="scene" aria-labelledby="sceneTitle">
-  <canvas id="headland" aria-hidden="true"></canvas>
-  <div id="flare" aria-hidden="true"></div>
-  <div class="frame"></div>
-  <div class="story">
-    <div id="emblem" aria-hidden="true"></div>
-    <div id="eyebrow">A card game of light &amp; tide</div>
-    <h2 id="sceneTitle">Nightwatch</h2>
-    <p id="verse">Light the beacons before the storm breaks.</p>
-    <div id="souvenirs" aria-hidden="true"></div>
-    <div id="difficulty" role="group" aria-label="Watch length">
-      <button aria-pressed="true">Nightwatch · 22 plays</button>
-      <button aria-pressed="false">Calm · 23 plays</button>
+
+      <footer>
+        <span id="tip"></span>
+        <button type="button" id="undo"><svg aria-hidden="true" viewBox="0 0 24 24"><path
+          d="M10 5 4 11 10 17M4 11H14Q21 11 21 19"/></svg>Undo</button>
+      </footer>
+    </main>
+
+    <section aria-labelledby="sceneTitle" id="scene">
+      <canvas aria-hidden="true" id="headland"></canvas>
+      <div aria-hidden="true" id="flare"></div>
+      <div aria-hidden="true" class="frame"></div>
+      <div class="story">
+        <div aria-hidden="true" id="emblem"></div>
+        <div id="eyebrow">A card game of light &amp; tide</div>
+        <h2 id="sceneTitle">Nightwatch</h2>
+        <p id="verse">Light the beacons before the storm breaks.</p>
+        <div id="souvenirs"></div>
+        <div role="group" aria-label="Watch length" id="difficulty">
+      <button type="button" aria-pressed="true">Nightwatch · 22 plays</button>
+      <button type="button" aria-pressed="false">Calm · 23 plays</button>
     </div>
-    <div id="ledger" hidden></div>
-    <div class="buttons">
-      <button class="main" id="begin">Start watch</button>
-      <button id="secondary">How to play</button>
-    </div>
-  </div>
-</section>
-<dialog id="panel" aria-labelledby="heading"><div id="content"></div></dialog>
-<noscript>Enable JavaScript to play Nightwatch offline.</noscript>
-<script src="engine.js"></script><script src="art.js"></script><script src="game.js"></script>
-</body></html>
+        <div hidden id="ledger"></div>
+        <div class="buttons">
+          <button type="button" class="main" id="begin">Start watch</button>
+          <button type="button" id="secondary">How to play</button>
+        </div>
+      </div>
+    </section>
+
+    <dialog aria-labelledby="heading" id="panel">
+      <div id="content"></div>
+    </dialog>
+    <noscript>Enable JavaScript to play Nightwatch offline.</noscript>
+  </body>
+</html>

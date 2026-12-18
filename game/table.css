@@ -314,3 +314,339 @@ main:after{
 .spray{transform-origin:50% 80%;animation:impact 5.2s ease-in-out infinite}
 @keyframes impact{0%,38%,100%{transform:scale(.94,.81);opacity:.75}61%{transform:translateX(6px) scale(1.05,1.07);opacity:1}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+/* Motion is attached to a painted part, independent of the order in which
+   transparent canvases are stacked. The static artwork stays in place. */
+.atmosphere[data-landscape] {
+  width: var(--stage-width);
+  height: var(--stage-height);
+  overflow: hidden;
+  pointer-events: none;
+  --water-period: 4600ms;
+  --water-offset: -1000ms;
+  --water-minimum: .46;
+  --cloud-distance: 32px;
+}
+
+.atmosphere[data-landscape] > canvas[data-part] {
+  position: absolute;
+  pointer-events: none;
+  transform-origin: var(--anchor, 50% 50%);
+}
+
+/* Keep the plate painter usable on its own. In a composed scene the
+   renderer supplies a part, pivot and playback state for each cutout. */
+.atmosphere[data-landscape][data-playback] > canvas[data-motion] {
+  animation-name: var(--movement);
+  animation-duration: var(--period);
+  animation-delay: var(--phase, 0ms);
+  animation-timing-function: var(--curve, ease-in-out);
+  animation-direction: var(--direction, normal);
+  animation-iteration-count: infinite;
+  animation-play-state: var(--transport, running);
+  animation-fill-mode: none;
+}
+
+.atmosphere[data-playback="paused"] {
+  --transport: paused;
+}
+
+.atmosphere[data-playback="still"][data-landscape] > canvas[data-motion] {
+  animation-name: none;
+}
+
+/* Moonlight and sunlight use the same short stroke. The two reflections
+   at the edges of the table have a shorter period. */
+.atmosphere[data-landscape="watch"] {
+  --water-period: 3200ms;
+  --candle-period: 2650ms;
+}
+
+[data-motion="reflection"] {
+  --movement: water-light;
+  --period: var(--water-period);
+  --phase: var(--water-offset);
+}
+
+@keyframes water-light {
+  from, to {
+    opacity: var(--water-minimum);
+    transform: translate(-5px, -1px);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(5px, 2px);
+  }
+}
+
+[data-motion="wind"] {
+  --movement: passing-clouds;
+}
+
+[data-part="sea-fog"] {
+  --period: 39s;
+  --phase: -9s;
+}
+
+[data-part="squall-line"] {
+  --period: 18s;
+  --phase: -5s;
+}
+
+@keyframes passing-clouds {
+  0%, 100% {
+    transform: translate(calc(-1 * var(--cloud-distance)), 4px);
+  }
+  50% {
+    transform: translate(var(--cloud-distance), -5px) scaleY(1.04);
+  }
+}
+
+/* Headland. Independent clocks keep the two star fields out of step. */
+[data-motion="starlight"] {
+  --movement: night-sky;
+  --faint: .08;
+}
+
+[data-part="near-stars"] {
+  --period: 3600ms;
+}
+
+[data-part="far-stars"] {
+  --period: 4700ms;
+  --phase: -2000ms;
+}
+
+@keyframes night-sky {
+  from, to { opacity: var(--faint); }
+  50% { opacity: 1; }
+}
+
+[data-motion="scan"] {
+  --movement: turn-lantern;
+  --period: 12s;
+  --low-angle: -6deg;
+  --high-angle: 5deg;
+  --phase: -3s;
+}
+
+@keyframes turn-lantern {
+  from, to {
+    transform: rotate(var(--low-angle));
+  }
+  50% {
+    transform: rotate(var(--high-angle));
+  }
+}
+
+/* Desk. The wick stays fixed while the outer flame follows the halo.
+   The smaller flame has a separate clock and starts slightly ahead. */
+[data-motion="radiance"] {
+  --movement: candle-pool;
+  --period: var(--candle-period);
+}
+
+@keyframes candle-pool {
+  0%, 100% {
+    opacity: .46;
+    transform: none;
+  }
+  18%, 52%, 84% {
+    opacity: .86;
+    transform: scale(1.05);
+  }
+  33%, 68% {
+    opacity: .12;
+    transform: scale(.91);
+  }
+}
+
+[data-motion="combustion"] {
+  --movement: moving-flame;
+  --period: var(--candle-period);
+}
+
+[data-part="inner-flame"] {
+  --period: 2930ms;
+  --phase: -120ms;
+}
+
+@keyframes moving-flame {
+  from, to {
+    transform: skewX(-2deg) scale(1);
+  }
+  18% {
+    transform: skewX(4deg) scale(.94, 1.06);
+  }
+  33% {
+    transform: skewX(1deg) scale(1.03, .94);
+  }
+  52% {
+    transform: skewX(-4deg) scale(.98, 1.04);
+  }
+  68% {
+    transform: skewX(-1deg) scale(1.04, .97);
+  }
+  84% {
+    transform: skewX(3deg) scale(.98, 1.02);
+  }
+}
+
+/* Dawn. The signal beams and their common intersection share a phase.
+   The three different angles account for the distances to each tower. */
+[data-landscape="win"] {
+  --signal-period: 10s;
+  --signal-offset: -2500ms;
+  --target-excursion: 14px;
+  --sea-period: 5400ms;
+  --hull-angle: 1.1deg;
+}
+
+[data-motion="sunrise"] {
+  --movement: morning-glow;
+  --period: 6800ms;
+}
+
+@keyframes morning-glow {
+  0%, 100% { opacity: .68; }
+  50% { opacity: 1; }
+}
+
+[data-motion="heave"] {
+  --movement: lift-sea;
+  --period: var(--sea-period);
+}
+
+@keyframes lift-sea {
+  from, to { transform: scaleY(.988); }
+  50% { transform: scaleY(1.016); }
+}
+
+[data-motion="converge"],
+[data-motion="crossing"] {
+  --period: var(--signal-period);
+  --phase: var(--signal-offset);
+}
+
+[data-motion="converge"] {
+  --movement: steer-signal;
+}
+
+[data-part="west-signal"] {
+  --lean: -1.485deg;
+}
+
+[data-part="middle-signal"] {
+  --lean: 2.03deg;
+}
+
+[data-part="east-signal"] {
+  --lean: 1.432deg;
+}
+
+@keyframes steer-signal {
+  from, to {
+    transform: skewY(var(--lean));
+  }
+  50% {
+    transform: skewY(calc(-1 * var(--lean)));
+  }
+}
+
+[data-motion="crossing"] {
+  --movement: move-bearing;
+}
+
+@keyframes move-bearing {
+  0%, 100% {
+    transform: translateY(calc(-1 * var(--target-excursion)));
+  }
+  50% {
+    transform: translateY(var(--target-excursion));
+  }
+}
+
+[data-motion="pitch"] {
+  --movement: ride-waves;
+  --period: var(--sea-period);
+}
+
+[data-part="port-vessel"] {
+  --phase: -800ms;
+}
+
+[data-part="starboard-vessel"] {
+  --phase: -1600ms;
+}
+
+@keyframes ride-waves {
+  from, to {
+    transform: translateY(-2px) rotate(calc(-1 * var(--hull-angle)));
+  }
+  50% {
+    transform: translateY(2px) rotate(var(--hull-angle));
+  }
+}
+
+/* Tempest. The outgoing wave runs in reverse. Spray climbs only after
+   the breaker has reached the face of the rock. */
+[data-landscape="loss"] {
+  --break-period: 5200ms;
+  --rain-step-x: -216px;
+  --rain-step-y: 400px;
+}
+
+[data-motion="breaker"] {
+  --movement: coastal-break;
+  --period: var(--break-period);
+}
+
+[data-part="outgoing-wave"] {
+  --direction: reverse;
+  --phase: -1.6s;
+}
+
+@keyframes coastal-break {
+  0%, 100% {
+    transform: translate(-12px, 8px) scaleY(.98);
+  }
+  42% {
+    transform: translate(3px, -8px) scaleY(1.035);
+  }
+  65% {
+    transform: translate(16px, 4px) scaleY(1);
+  }
+}
+
+[data-motion="foam"] {
+  --movement: crest-spray;
+  --period: var(--break-period);
+}
+
+@keyframes crest-spray {
+  0%, 38%, 100% {
+    opacity: .75;
+    transform: scale(.94, .81);
+  }
+  61% {
+    opacity: 1;
+    transform: translateX(6px) scale(1.05, 1.07);
+  }
+}
+
+[data-motion="downpour"] {
+  --movement: rain-repeat;
+  --period: 1520ms;
+  --curve: linear;
+}
+
+@keyframes rain-repeat {
+  from { transform: none; }
+  to { transform: translate(var(--rain-step-x), var(--rain-step-y)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atmosphere[data-landscape][data-playback] > canvas[data-motion] {
+    animation: none;
+  }
+}
+
